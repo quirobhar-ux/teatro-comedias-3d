@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espuma y nada más: el juego</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tenso, sobrio, literario; frases cortas, como el cuento.
+   IDEA: el espejo de la barbería: el jugador ve a Torres reflejado mientras lo afeita.
+   PICTURE: un espejo ovalado con el rostro de Torres cubierto de espuma, zona por zona.
+   COLOUR and TYPE: noche de carbón, espuma blanca, un solo rojo sangre; Alegreya + Alegreya Sans.
+   LAYOUT: espejo a la izquierda con los medidores, relato y acciones a la derecha; apilado en móvil. */
+:root{color-scheme:dark;--bg:#1b1c1f;--panel:#25272b;--line:#3a3d43;--ink:#eceae6;--mute:#a8a6a1;--foam:#f4f3ef;--red:#b3202a;--red2:#d8434c;--skin:#c79a7a;--skin2:#a87a5c;--steel:#8d98a3}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.quote{font-family:Alegreya,Georgia,serif}
+header{padding:20px max(5vw,16px) 0;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:700}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3vw,40px);padding:20px max(5vw,16px) 40px;max-width:1240px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.mirror{background:radial-gradient(ellipse at 50% 35%,#2e3035,#1f2023 70%);border-radius:18px;padding:16px;border:1px solid var(--line)}
+.mirror svg{width:100%;height:auto;display:block;max-height:58vh}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.m label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.m .bar{height:8px;background:#34363b;border-radius:6px;overflow:hidden;margin-top:4px}
+.m .bar i{display:block;height:100%;width:0;border-radius:6px;transition:width .5s}
+#mp i{background:var(--steel)}#mi i{background:var(--red2)}#mo i{background:var(--foam)}
+.zones{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.zones span{font-size:13px;padding:3px 10px;border-radius:20px;border:1px solid var(--line);color:var(--mute)}
+.zones span.on{border-color:var(--foam);color:var(--ink)}.zones span.ok{background:#34363b;color:var(--ink)}
+.story{background:var(--panel);border-radius:18px;padding:clamp(20px,3vw,32px);border:1px solid var(--line);display:flex;flex-direction:column;min-height:420px}
+.who{font-size:14px;font-weight:700;color:var(--red2);margin:0 0 6px}
+.who.torres{color:var(--steel)}.who.rec{color:#c9b38a}.who.imag{color:var(--red2)}
+.txt{font-size:clamp(18px,2vw,21px);line-height:1.5;margin:0 0 18px}
+.quote{font-style:italic;font-size:clamp(20px,2.4vw,26px);line-height:1.3;border-left:0;margin:0 0 16px;color:var(--foam)}
+.opts{display:grid;gap:10px;margin-top:auto}
+button{font:inherit;font-size:17px;min-height:48px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:#30333a;color:var(--ink);cursor:pointer;text-align:left}
+button:hover{border-color:var(--foam)}button:focus-visible{outline:3px solid var(--foam);outline-offset:2px}
+button.main{background:var(--foam);color:#1b1c1f;border-color:var(--foam);font-weight:700;text-align:center}
+button.blood{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;text-align:center}
+.fb{font-size:16px;color:var(--mute);margin:0 0 14px;min-height:1.5em}
+.fb.good{color:#cfe7cf}.fb.bad{color:var(--red2)}
+.track{position:relative;height:56px;background:#1b1c1f;border-radius:12px;border:1px solid var(--line);margin:8px 0 14px;overflow:hidden}
+.track .zone{position:absolute;top:0;bottom:0;background:rgba(244,243,239,.18);border-left:2px solid var(--foam);border-right:2px solid var(--foam)}
+.track .blade{position:absolute;top:6px;bottom:6px;width:6px;margin-left:-3px;background:var(--steel);border-radius:3px;box-shadow:0 0 10px rgba(141,152,163,.7)}
+.hint{font-size:14px;color:var(--mute);margin:0 0 10px}
+.end h2{font-size:clamp(28px,3.6vw,40px);line-height:1.05;margin:0 0 12px}
+.prof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.prof div{background:#1f2124;border-radius:12px;padding:10px 12px}.prof b{display:block;font-size:26px;font-family:Alegreya,serif}.prof small{color:var(--mute);font-size:13px}
+.ask{background:#1f2124;border-radius:12px;padding:14px 16px;margin:10px 0 18px}
+.ask p{margin:0}
+footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 32px;color:var(--mute);font-size:14px}
+footer a{color:var(--ink)}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}.m .bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Espuma y nada más</h1>
+  <p>Un juego a partir del cuento de Hernando Téllez (1950). Tú eres el barbero.</p>
+</header>
+<main>
+  <section class="mirror" aria-label="El espejo de la barbería">
+    <svg id="face" viewBox="0 0 400 440" role="img" aria-label="Rostro del capitán Torres en el espejo, cubierto de espuma">
+      <defs>
+        <radialGradient id="sk" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#d6a988"/><stop offset="1" stop-color="#a87a5c"/></radialGradient>
+        <radialGradient id="fm" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcdad4"/></radialGradient>
+        <clipPath id="cl"><ellipse cx="200" cy="220" rx="178" ry="200"/></clipPath>
+        <g id="bub"><circle r="14" fill="url(#fm)"/><circle r="4" cx="-4" cy="-5" fill="#fff" opacity=".8"/></g>
+      </defs>
+      <ellipse cx="200" cy="220" rx="190" ry="212" fill="#26282c" stroke="#6b6152" stroke-width="10"/>
+      <ellipse cx="200" cy="220" rx="178" ry="200" fill="#2d3034"/>
+      <g clip-path="url(#cl)">
+      <path d="M40 330 Q200 300 360 330 L360 440 L40 440Z" fill="#3d4f45"/>
+      <path d="M95 345 Q200 395 305 345 L330 440 L70 440Z" fill="#f4f3ef"/>
+      <path d="M185 372 l15 18 l15 -18 l-6 30 h-18z" fill="#dcdad4"/>
+      <rect x="160" y="270" width="80" height="85" rx="20" fill="url(#sk)"/>
+      <ellipse cx="200" cy="190" rx="92" ry="118" fill="url(#sk)"/>
+      <ellipse cx="108" cy="195" rx="14" ry="24" fill="#b88a6a"/><ellipse cx="292" cy="195" rx="14" ry="24" fill="#b88a6a"/>
+      <path d="M110 150 Q115 70 200 66 Q285 70 290 150 Q270 105 200 102 Q130 105 110 150Z" fill="#2a211b"/>
+      <path d="M152 172 q16 8 32 0 M216 172 q16 8 32 0" stroke="#5a3f2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M200 180 q-6 26 -2 34 q6 4 10 0" stroke="#8d6248" stroke-width="3" fill="none"/>
+      <path d="M176 238 q24 10 48 0" stroke="#7a4f3a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <g id="foam"></g>
+      <g id="cuts"></g>
+      </g>
+      <ellipse cx="150" cy="110" rx="60" ry="26" fill="#fff" opacity=".05" transform="rotate(-20 150 110)"/>
+    </svg>
+    <div class="meters">
+      <div class="m" id="mp"><label><span>Pulso</span><span id="vp">20</span></label><div class="bar"><i></i></div></div>
+      <div class="m" id="mi"><label><span>Ira</span><span id="vi">20</span></label><div class="bar"><i></i></div></div>
+      <div class="m" id="mo"><label><span>Oficio</span><span id="vo">50</span></label><div class="bar"><i></i></div></div>
+    </div>
+    <div class="zones" id="zones"></div>
+  </section>
+  <section class="story" id="story" aria-live="polite"></section>
+</main>
+<footer>Paráfrasis libre para clase; las citas breves vienen del cuento. Lee el texto completo en <a href="https://ciudadseva.com/texto/espuma-y-nada-mas/">Ciudad Seva</a>.</footer>
+<script>
+{
+const Z=[
+ {n:"Patilla derecha",pts:[[128,160],[122,190],[130,218],[140,240]]},
+ {n:"Patilla izquierda",pts:[[272,160],[278,190],[270,218],[260,240]]},
+ {n:"Mejillas",pts:[[150,215],[165,232],[235,232],[250,215],[158,250],[242,250]]},
+ {n:"Mentón",pts:[[175,262],[200,272],[225,262],[188,286],[212,286]]},
+ {n:"Cuello",pts:[[178,312],[200,320],[222,312],[186,336],[214,336]]}
+];
+const S={p:20,i:20,o:50,cuts:0,quizOk:0,zone:-1,done:[],step:0,choices:[]};
+const story=document.getElementById('story');
+const clamp=v=>Math.max(0,Math.min(100,v));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const STEPS=[
+ {t:'narr',who:'Tú',text:'Son las dos y veinte de la tarde. Estás solo en la barbería, afilando tu mejor navaja. Eres el mejor barbero del pueblo. También colaboras, en secreto, con los rebeldes.'},
+ {t:'narr',who:'Torres',cls:'torres',text:'Entra sin saludar. Es el capitán Torres. Cuelga en un clavo el cinturón con las balas y la pistola, y deja el kepis sobre el armario. Tiene una barba de cuatro días. Se sienta: «Afeíteme».'},
+ {t:'choice',text:'Tus manos tiemblan. ¿Cómo empiezas?',opts:[
+   {l:'Como con cualquier cliente: preparas el jabón con calma.',o:12,p:-5,r:'El oficio te sostiene. La espuma sube en la taza.'},
+   {l:'Te quedas mirando el cinturón colgado en el clavo.',i:12,p:10,r:'La pistola está a dos pasos. Él no parece preocupado.'}]},
+ {t:'zone',z:0},
+ {t:'narr',who:'Torres',cls:'torres',text:'Habla con los ojos cerrados: en la última expedición sus hombres atraparon a catorce rebeldes. Pronto estarán todos muertos.'},
+ {t:'quiz',quote:'«Y no se salvará ni uno, ni uno»',q:'¿Qué figura usa Torres aquí?',opts:['Símil','Repetición','Ironía'],a:1,exp:'Repite «ni uno» para dar énfasis a su amenaza.'},
+ {t:'shave',n:2},
+ {t:'zone',z:1},
+ {t:'narr',who:'Recuerdo',cls:'rec',text:'Recuerdas el patio de la escuela. Los rebeldes colgados, desnudos. Torres obligó a todo el pueblo a desfilar frente a los cuerpos mutilados. Tú también pasaste.'},
+ {t:'choice',text:'La navaja está sobre su patilla. ¿En qué piensas?',opts:[
+   {l:'En las caras de los colgados.',i:15,p:10,r:'Sientes calor en la cara. La mano se tensa.'},
+   {l:'En la espuma: que no queden pelos en los remolinos.',o:12,p:-6,r:'Vuelves al ritmo del trabajo. Pasada, limpiar, pasada.'}]},
+ {t:'shave',n:2},
+ {t:'zone',z:2},
+ {t:'narr',who:'Torres',cls:'torres',text:'Torres te invita: esta tarde, a las seis, en la escuela, habrá un castigo ejemplar para los presos. «Venga usted».'},
+ {t:'choice',text:'¿Qué le respondes?',opts:[
+   {l:'«Estoy muy ocupado, mi capitán».',o:8,r:'Él sonríe sin abrir los ojos.'},
+   {l:'Nada. Aprietas el mango de la navaja.',i:14,p:12,r:'El filo está a un centímetro de su piel.'}]},
+ {t:'quiz',quote:'«Usted es un verdugo y yo no soy más que un barbero»',q:'¿Qué figura literaria es?',opts:['Antítesis','Anáfora','Pregunta retórica'],a:0,exp:'Opone dos identidades: verdugo y barbero.'},
+ {t:'shave',n:2},
+ {t:'zone',z:3},
+ {t:'narr',who:'Imaginas',cls:'imag',text:'Sería tan fácil. Imaginas que la piel cede «como la seda, como el caucho». La sangre corre por el piso, hasta la puerta, como un pequeño arroyo escarlata.'},
+ {t:'quiz',quote:'«como la seda, como el caucho»',q:'¿Qué figura es?',opts:['Símil','Antítesis','Repetición'],a:0,exp:'Compara la piel con otras cosas usando «como».'},
+ {t:'choice',text:'Faltan pocas pasadas. ¿Qué pesa más?',opts:[
+   {l:'Tus compañeros, los que mañana pueden estar colgados.',i:15,p:10,r:'«Nadie merece…» empiezas a pensar, y no terminas la frase.'},
+   {l:'Tu oficio: nadie ha dejado nunca a un cliente con sangre.',o:15,p:-8,r:'Eres un barbero de conciencia. Orgulloso de tu trabajo limpio.'}]},
+ {t:'shave',n:2},
+ {t:'zone',z:4},
+ {t:'narr',who:'Tú',text:'Queda el cuello. La garganta está descubierta, la sábana anudada encima. Torres respira tranquilo. Nadie en la calle mira hacia adentro.'},
+ {t:'shave',n:1},
+ {t:'final'}
+];
+
+function meters(){
+  for(const [k,id,v] of [['p','mp','vp'],['i','mi','vi'],['o','mo','vo']]){
+    document.querySelector('#'+id+' i').style.width=S[k]+'%';document.getElementById(v).textContent=Math.round(S[k]);
+  }
+}
+function drawFoam(){
+  const g=document.getElementById('foam');
+  g.innerHTML=Z.map((z,k)=>S.done.includes(k)?'':z.pts.map(([x,y])=>`<use href="#bub" x="${x}" y="${y}" opacity="${k===S.zone?1:.92}"/>`).join('')).join('');
+  document.getElementById('zones').innerHTML=Z.map((z,k)=>`<span class="${S.done.includes(k)?'ok':k===S.zone?'on':''}">${z.n}</span>`).join('');
+}
+function addCut(){
+  const z=Z[Math.max(0,S.zone)].pts[0];
+  document.getElementById('cuts').insertAdjacentHTML('beforeend',`<circle cx="${z[0]+10}" cy="${z[1]+12}" r="4" fill="#b3202a"/><path d="M${z[0]+10} ${z[1]+16} v10" stroke="#b3202a" stroke-width="3" stroke-linecap="round"/>`);
+}
+function apply(o){S.i=clamp(S.i+(o.i||0));S.o=clamp(S.o+(o.o||0));S.p=clamp(S.p+(o.p||0)+(o.i?o.i*.3:0));meters();}
+function next(){S.step++;run();}
+
+function render(html){story.innerHTML=html;const b=story.querySelector('button');if(b)b.focus({preventScroll:true});}
+
+let raf=null;
+function run(){
+  cancelAnimationFrame(raf);
+  const st=STEPS[S.step];
+  if(st.t==='narr'){
+    render(`<p class="who ${st.cls||''}">${esc(st.who)}</p><p class="txt">${esc(st.text)}</p><div class="opts"><button class="main" id="go">Seguir</button></div>`);
+    document.getElementById('go').onclick=next;
+  } else if(st.t==='zone'){S.zone=st.z;drawFoam();next();}
+  else if(st.t==='choice'){
+    render(`<p class="who">Tú decides</p><p class="txt">${esc(st.text)}</p><p class="fb" id="fb"></p><div class="opts">${st.opts.map((o,k)=>`<button data-k="${k}">${esc(o.l)}</button>`).join('')}</div>`);
+    story.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+      const o=st.opts[+b.dataset.k];apply(o);S.choices.push(o.i?'ira':'oficio');
+      document.getElementById('fb').textContent=o.r;
+      story.querySelector('.opts').innerHTML='<button class="main" id="go">Seguir</button>';
+      const g=document.getElementById('go');g.onclick=next;g.focus();
+    });
+  } else if(st.t==='quiz'){
+    render(`<p class="who">Pausa de lectura</p><p class="quote">${esc(st.quote)}</p><p class="txt">${esc(st.q)}</p><p class="fb" id="fb"></p><div class="opts">${st.opts.map((o,k)=>`<button data-k="${k}">${esc(o)}</button>`).join('')}</div>`);
+    story.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{
+      const ok=+b.dataset.k===st.a,fb=document.getElementById('fb');
+      if(ok){S.quizOk++;S.p=clamp(S.p-10);fb.className='fb good';fb.textContent='Correcto. Respiras: el pulso baja. '+st.exp;}
+      else{S.p=clamp(S.p+8);fb.className='fb bad';fb.textContent='No. Es '+st.opts[st.a].toLowerCase()+'. '+st.exp+' El pulso sube.';}
+      meters();
+      story.querySelector('.opts').innerHTML='<button class="main" id="go">Seguir</button>';
+      const g=document.getElementById('go');g.onclick=next;g.focus();
+    });
+  } else if(st.t==='shave') shave(st.n);
+  else if(st.t==='final') final();
+}
+
+function shave(n){
+  let left=n;
+  const w=Math.max(9,26-S.p*.15), zl=20+Math.random()*(60-w);
+  render(`<p class="who">${esc(Z[S.zone].n)}</p><p class="txt">Pasa la navaja cuando el filo esté dentro de la zona clara.</p>
+  <div class="track" id="trk"><div class="zone" style="left:${zl}%;width:${w}%"></div><div class="blade" id="bl"></div></div>
+  <p class="hint">Con el pulso alto, la zona se achica y el filo va más rápido. También puedes usar la barra espaciadora.</p>
+  <p class="fb" id="fb">Pasadas que faltan: ${left}</p><div class="opts"><button class="main" id="cut">Pasar la navaja</button></div>`);
+  const bl=document.getElementById('bl'),fb=document.getElementById('fb'),btn=document.getElementById('cut');
+  let x=0,dir=1;const sp=.55+S.p*.012;let busy=false;
+  const tick=()=>{x+=dir*sp;if(x>100){x=100;dir=-1}if(x<0){x=0;dir=1}bl.style.left=x+'%';raf=requestAnimationFrame(tick)};tick();
+  const pass=()=>{
+    if(busy)return;
+    if(x>=zl&&x<=zl+w){left--;S.o=clamp(S.o+3);S.p=clamp(S.p-3);fb.className='fb good';fb.textContent=left?'Pasada limpia. Faltan: '+left:'Pasada limpia.';}
+    else{S.cuts++;S.p=clamp(S.p+10);addCut();fb.className='fb bad';fb.textContent='Un corte. Una gota de sangre en la espuma. Torres abre un ojo.';document.getElementById('trk').classList.add('shake');setTimeout(()=>document.getElementById('trk')?.classList.remove('shake'),400);}
+    meters();
+    if(!left){busy=true;cancelAnimationFrame(raf);S.done.push(S.zone);drawFoam();document.removeEventListener('keydown',key);
+      story.querySelector('.opts').innerHTML='<button class="main" id="go">Seguir</button>';const g=document.getElementById('go');g.onclick=next;g.focus();}
+  };
+  const key=e=>{if(e.code==='Space'){e.preventDefault();pass();}};
+  btn.onclick=pass;document.addEventListener('keydown',key);
+}
+
+function final(){
+  render(`<p class="who imag">La decisión</p><p class="quote">¿Asesino o héroe?</p>
+  <p class="txt">El cuello está limpio de espuma. Un movimiento y todo termina. O todo empieza: la sangre, la huida, el pueblo, el periódico.</p>
+  <div class="opts"><button class="main" id="spare">Terminar el afeitado</button><button class="blood" id="kill">Degollarlo</button></div>`);
+  document.getElementById('spare').onclick=()=>end(false);
+  document.getElementById('kill').onclick=()=>end(true);
+}
+
+function end(kill){
+  const prof=S.i>S.o+10?'el revolucionario':S.o>S.i+10?'el barbero':'el que duda';
+  const head=kill?'El cuento que no se escribió':'«Matar no es fácil»';
+  const body=kill
+   ?`<p class="txt">Tienes que cerrar la puerta. Huir del pueblo. Unos dirán «el vengador de los nuestros»; otros, «un asesino cobarde». El periódico dirá: «(aquí mi nombre)». Mañana llegará otro capitán.</p>
+     <p class="txt">Esto no ocurre en el cuento. Es lo que el barbero <em>imagina</em> y rechaza: «Yo soy un revolucionario pero no soy un asesino».</p>`
+   :`<p class="txt">Torres se mira en el espejo, se pone el kepis y el cinturón, paga. En la puerta se detiene: le habían dicho que el barbero lo mataría. Vino a comprobarlo.</p>
+     <p class="quote">«Pero matar no es fácil. Yo sé por qué se lo digo.»</p>
+     <p class="txt">Tus manos quedaron manchadas solo de espuma. ¿Torres fue valiente, o sabía que no te atreverías?</p>`;
+  render(`<div class="end"><p class="who">${kill?'Final alternativo':'Final del cuento'}</p><h2>${head}</h2>${body}
+  <div class="prof"><div><b>${S.cuts}</b><small>cortes</small></div><div><b>${S.quizOk}/3</b><small>figuras</small></div><div><b>${Math.round(S.p)}</b><small>pulso final</small></div></div>
+  <div class="ask"><p>Jugaste como <strong>${prof}</strong> (ira ${Math.round(S.i)}, oficio ${Math.round(S.o)}). Para la clase: ¿quién tuvo el poder durante toda la escena, el barbero con la navaja o Torres con su ejército?</p></div>
+  <div class="opts"><button class="main" id="again">Jugar de nuevo</button></div></div>`);
+  document.getElementById('again').onclick=()=>{Object.assign(S,{p:20,i:20,o:50,cuts:0,quizOk:0,zone:-1,done:[],step:0,choices:[]});document.getElementById('cuts').innerHTML='';meters();drawFoam();intro();};
+}
+
+function intro(){
+  render(`<p class="who">Colombia, años de La Violencia</p><h2 style="font-family:Alegreya,serif;font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0 0 12px">La navaja está en tu mano</h2>
+  <p class="txt">Un capitán que ha ejecutado a muchos rebeldes viene a afeitarse. Tú eres el barbero, y eres uno de ellos. Afeita bien, decide qué piensas en cada pasada y, al final, decide qué haces.</p>
+  <p class="hint">Pulso: qué tan firme está tu mano. Ira y oficio: lo que pesa en tu cabeza.</p>
+  <div class="opts"><button class="main" id="start">Abrir la barbería</button></div>`);
+  document.getElementById('start').onclick=()=>{S.step=0;run();};
+}
+meters();drawFoam();intro();
+}
+</script>
+</body>
+</html>
